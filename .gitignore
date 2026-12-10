@@ -20,6 +20,9 @@ node_modules/
 frontend/dist/
 dist/
 
+# Vercel local project link
+.vercel/
+
 # Local data / caches
 *.sqlite3
 *.db

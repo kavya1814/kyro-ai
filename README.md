@@ -23,7 +23,7 @@ researchers, lawyers, startups, and organizations.
 | Primary model | `openai/gpt-oss-120b` |
 | Secondary model | `openai/gpt-oss-20b` |
 | Code management | GitHub |
-| Deployment | Render free tier (single web service) |
+| Deployment | Vercel Hobby (free) via Vercel Services; Render config retained as an alternative |
 
 No mock AI, no hardcoded chatbot responses: every answer is generated live by
 Groq through the backend. If Groq is unavailable or rate-limited, the app says
@@ -53,17 +53,18 @@ kyroai/
 │   ├── utils/                # errors, session isolation, rate limiting
 │   ├── tests/                # pytest suite (Groq test double lives ONLY here)
 │   └── requirements.txt
-├── render.yaml               # one free Render web service
+├── vercel.json               # Vercel Services: Vite frontend + FastAPI backend
+├── render.yaml               # alternative one-service Render configuration
 ├── .env.example
 └── README.md
 ```
 
-**Deployment shape:** one Render free web service. The build installs Python
-dependencies and builds the React frontend; FastAPI then serves both the API
-and the static frontend from the same origin. This avoids a second service,
-CORS splits, and paid features. (A two-service split — Render Static Site +
-Web Service with `VITE_API_BASE_URL` and `FRONTEND_URL` set accordingly — also
-works with this codebase.)
+**Deployment shape:** one Vercel project using Vercel Services. The Vite
+React frontend and FastAPI backend deploy together from this repository;
+`/api/*` and `/health` route to FastAPI, and all other paths route to the
+frontend. The original single-service Render configuration is retained in
+`render.yaml` as an alternative, but the current free deployment target is
+Vercel Hobby because Render required card verification for the account.
 
 ## Features
 
@@ -135,11 +136,12 @@ a random one). This isolates anonymous sessions; it is not user authentication.
   verification against primary sources (India Code, Gazette, courts). Do not
   treat answers as legally verified.
 - **History is ephemeral.** Conversations and document context live in server
-  memory for the anonymous session and are lost on restart/redeploy. Render's
-  free filesystem is ephemeral, so SQLite/ChromaDB files would not persist
-  either; they are deliberately not used as a false promise of permanence.
-- **Render free tier:** the service sleeps after inactivity (cold starts),
-  has limited CPU/RAM, monthly instance hours, and bandwidth.
+  memory for the anonymous session and may be lost when a serverless instance
+  is replaced or the app is redeployed. SQLite/ChromaDB files would not be a
+  reliable persistence layer on Vercel either; they are deliberately not used
+  as a false promise of permanence.
+- **Vercel Hobby:** usage limits apply, functions are serverless rather than
+  an always-on server, and conversation/rate-limit state is instance-local.
 - **Groq free tier:** request/token rate limits apply; expect occasional 429s
   under load. The app surfaces retry timing instead of retrying endlessly.
 
@@ -157,7 +159,7 @@ Modular seams already exist in `backend/services/legal_service.py`:
 
 Target workflow: question → intent → issue identification → retrieval of
 verified provisions → analysis → Groq generation → evidence-backed response.
-Large local models will not be loaded into the free Render backend.
+Large local models will not be loaded into the free backend.
 
 ## Local development
 
@@ -191,7 +193,7 @@ cd ../backend && uvicorn main:app --host 0.0.0.0 --port 8000
 
 | Variable | Where | Purpose |
 |---|---|---|
-| `GROQ_API_KEY` | Backend / Render only | Groq credentials (secret) |
+| `GROQ_API_KEY` | Backend / Vercel only | Groq credentials (secret) |
 | `GROQ_MODEL` | Backend | Primary model (default `openai/gpt-oss-120b`) |
 | `GROQ_FALLBACK_MODEL` | Backend | Secondary model (default `openai/gpt-oss-20b`) |
 | `GROQ_BASE_URL` | Backend | Default `https://api.groq.com/openai/v1` |
@@ -203,22 +205,27 @@ Optional tuning: `MAX_UPLOAD_BYTES`, `MAX_DOCUMENT_CHARS`,
 `MAX_CONTEXT_MESSAGES`, `MAX_CONTEXT_CHARS`, `RATE_LIMIT_PER_MINUTE`,
 `GROQ_TIMEOUT_SECONDS`.
 
-## Deploying to Render (free tier)
+## Deploying to Vercel (Hobby / free)
 
 1. Push this repository to GitHub (`.gitignore` already excludes secrets,
-   `node_modules`, and build output).
-2. In Render: **New → Blueprint**, select the repo — `render.yaml` defines
-   one free web service:
-   - Build: `pip install -r backend/requirements.txt && cd frontend && npm ci && npm run build`
-   - Start: `cd backend && uvicorn main:app --host 0.0.0.0 --port $PORT`
-   - Health check: `/health`
-3. Set environment variables in the Render dashboard:
-   `GROQ_API_KEY` (secret) and `FRONTEND_URL` (your service URL, e.g.
-   `https://kyroai.onrender.com`). Models/environment are preset by the
-   blueprint.
-4. Deploy, then verify `https://<your-service>.onrender.com/health` returns
+   `node_modules`, `.vercel`, and build output).
+2. In Vercel, choose **Add New → Project** and import the GitHub repository.
+   Keep the root directory as the repository root so Vercel reads
+   `vercel.json`.
+3. Confirm the project is on the **Hobby** plan. Do not add paid add-ons.
+4. Add these environment variables for Production (and Preview if desired):
+   - `GROQ_API_KEY` — secret, backend only
+   - `GROQ_MODEL=openai/gpt-oss-120b`
+   - `GROQ_FALLBACK_MODEL=openai/gpt-oss-20b`
+   - `GROQ_BASE_URL=https://api.groq.com/openai/v1`
+   - `ENVIRONMENT=production`
+   - `FRONTEND_URL=https://<your-project>.vercel.app` after the production
+     URL is known
+5. Deploy, then verify `https://<your-project>.vercel.app/health` returns
    `"groq_configured": true`, open the site, and ask a question.
-5. Expect a cold start after inactivity on the free plan.
+
+`render.yaml` remains in the repository as an alternative deployment
+configuration, but it is not used by Vercel.
 
 ## Testing
 
