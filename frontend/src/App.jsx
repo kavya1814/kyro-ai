@@ -28,6 +28,7 @@ const SUGGESTED_PROMPTS = [
   "Draft a legal notice for me.",
 ];
 
+const LANGUAGES = ["auto","English","Hindi","Hinglish","Telugu","Tamil","Kannada","Malayalam","Marathi","Bengali","Gujarati","Punjabi","Odia","Assamese","Urdu"];
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
 function formatTime(iso) {
@@ -75,6 +76,9 @@ export default function App() {
   const [copiedId, setCopiedId] = useState(null);
   const [memory, setMemory] = useState(loadMemory);
   const [plusOpen, setPlusOpen] = useState(false);
+  const [prefs, setPrefs] = useState(() => { try { return { language:"auto", detail:"balanced", ...JSON.parse(localStorage.getItem("kyroai_prefs") || "{}") }; } catch { return { language:"auto", detail:"balanced",  }; } });
+  const [feedback, setFeedback] = useState({});
+  const updatePrefs = (patch) => setPrefs((prev) => { const next={...prev,...patch}; localStorage.setItem("kyroai_prefs", JSON.stringify(next)); return next; });
   const fileInputRef = useRef(null);
   const textareaRef = useRef(null);
   const scrollRef = useRef(null);
@@ -188,6 +192,8 @@ export default function App() {
     }
   };
 
+  const markFeedback = (message, value) => { setFeedback((prev)=>({...prev,[message.id]:value})); try { const old=JSON.parse(localStorage.getItem("kyroai_feedback")||"[]"); localStorage.setItem("kyroai_feedback", JSON.stringify([...old.slice(-49),{id:message.id,value,at:new Date().toISOString()}])); } catch {} };
+
   const send = async (rawText) => {
     const text = (rawText ?? input).trim();
     if (busy) return;
@@ -222,7 +228,7 @@ export default function App() {
       } else {
         setStreamingText("");
         const result = await streamChat(
-          { message: text, conversationId: activeId, mode, model, memoryContext: memoryContext() },
+          { message: text, conversationId: activeId, mode, model, memoryContext: memoryContext(), language: prefs.language, detail: prefs.detail },
           {
             onMeta: (meta) => setActiveId(meta.conversation_id),
             onDelta: (delta) => setStreamingText((prev) => prev + delta),
@@ -351,9 +357,11 @@ export default function App() {
                   {message.role === "assistant" ? (
                     <>
                       <Markdown text={message.content} />
-                      <button className="copy-button" onClick={() => copyMessage(message)}>
-                        {copiedId === message.id ? "Copied" : "Copy"}
-                      </button>
+                      <div className="message-actions">
+                        <button className="copy-button" onClick={() => copyMessage(message)}>{copiedId === message.id ? "Copied" : "Copy"}</button>
+                        <button className="copy-button" onClick={() => markFeedback(message,"helpful")}>{feedback[message.id]==="helpful"?"Marked helpful":"Helpful"}</button>
+                        <button className="copy-button" onClick={() => markFeedback(message,"incorrect")}>{feedback[message.id]==="incorrect"?"Marked incorrect":"Incorrect"}</button>
+                      </div>
                     </>
                   ) : (
                     <p className="user-text">{message.content}</p>
@@ -484,6 +492,10 @@ export default function App() {
                   The secondary model is a lighter alternative; rate limits may be shared across
                   models, so switching does not guarantee bypassing a usage limit.
                 </p>
+                <label htmlFor="language-select">Reply language</label>
+                <select id="language-select" value={prefs.language} onChange={(e)=>updatePrefs({language:e.target.value})}>{LANGUAGES.map((l)=><option key={l} value={l}>{l==="auto"?"Auto (match my language)":l}</option>)}</select>
+                <label htmlFor="detail-select">Answer style</label>
+                <select id="detail-select" value={prefs.detail} onChange={(e)=>updatePrefs({detail:e.target.value})}><option value="simple">Simple</option><option value="balanced">Balanced</option><option value="detailed">Detailed</option></select>
                 <label>
                   <input
                     type="checkbox"

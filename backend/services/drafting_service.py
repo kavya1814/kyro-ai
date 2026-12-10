@@ -69,6 +69,18 @@ TEMPLATE: Agreement
 Parties; recitals/background; definitions; scope/obligations; payment; term/termination; confidentiality/IP if instructed; liability; dispute resolution/governing law placeholders; notices; entire agreement/amendment; signature blocks and witness placeholders.
 Flag tax, stamp duty, registration, sector regulation, and enforceability as items requiring verification when relevant.
 """),
+    "rti": (r"\b(rti|right to information)\b", """
+TEMPLATE: RTI application
+To the Public Information Officer, [PUBLIC AUTHORITY]; applicant details placeholders; clear numbered information sought; period/records; preferred format; fee/BPL declaration placeholders to verify; signature/contact. Ask only for information, not opinions or grievance redressal.
+"""),
+    "privacy_terms": (r"\b(privacy policy|terms and conditions|terms of service|terms of use)\b", """
+TEMPLATE: Privacy policy / terms draft
+Operator identity; services; data collected and purpose; sharing/processors; retention; security; user rights/grievance contact; cookies if applicable; acceptable use; liability; changes; governing law/jurisdiction placeholders. Use only supplied business facts and flag DPDP/IT/consumer-law review.
+"""),
+    "employment_letter": (r"\b(employment letter|offer letter|resignation|termination letter|experience letter)\b", """
+TEMPLATE: Employment letter
+Employer/employee placeholders; role, dates, compensation/notice terms only as supplied; reason/effective date where instructed; handover/settlement; signature blocks. Flag contract, standing orders, and state labour-law verification.
+"""),
     "complaint_letter": (r"\b(complaint letter|representation|application to|grievance letter)\b", """
 TEMPLATE: Complaint/representation letter
 Recipient authority; subject; applicant details; chronological facts; prior attempts/reference numbers; specific request/relief; documents enclosed; contact and signature block.
@@ -80,7 +92,7 @@ def drafting_context(message: str, mode: str) -> str:
     text = message.lower()
     wants_draft = mode == "drafting" or bool(
         re.search(r"\b(draft|prepare|write|make|create)\b", text)
-        and re.search(r"\b(fir|notice|complaint|application|affidavit|agreement|contract|nda|mou|reply|letter)\b", text)
+        and re.search(r"\b(fir|notice|complaint|application|affidavit|agreement|contract|nda|mou|reply|letter|rti|privacy policy|terms|employment letter)\b", text)
     )
     if not wants_draft:
         return ""

@@ -40,6 +40,7 @@ async def _build_messages(request: Request, conv: Conversation, payload: ChatReq
         {"role": "system", "content": build_system_prompt(payload.mode.value)},
         {"role": "system", "content": evidence_context(payload.message, hits)},
     ]
+    messages.append({"role": "system", "content": f"USER PREFERENCES: Reply language: {payload.language}. If 'auto', mirror the user's language/script. Detail level: {payload.detail}. Simple means very plain and brief; detailed means structured and thorough only where useful. Corrections from the user override earlier facts."})
     if payload.memory_context:
         messages.append({
             "role": "system",

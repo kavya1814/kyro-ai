@@ -78,7 +78,7 @@ export async function uploadDocument({ file, conversationId, question, mode, mod
 }
 
 // Streaming chat over Server-Sent Events (POST + fetch reader).
-export async function streamChat({ message, conversationId, mode, model, memoryContext }, { onMeta, onDelta }) {
+export async function streamChat({ message, conversationId, mode, model, memoryContext, language, detail }, { onMeta, onDelta }) {
   const res = await fetch(`${API_BASE}/api/chat/stream`, {
     method: "POST",
     headers: headers({ "Content-Type": "application/json" }),
@@ -88,6 +88,8 @@ export async function streamChat({ message, conversationId, mode, model, memoryC
       mode,
       model: model || null,
       memory_context: memoryContext || null,
+      language: language || "auto",
+      detail: detail || "balanced",
     }),
   });
   if (!res.ok || !res.body) throw await parseError(res);

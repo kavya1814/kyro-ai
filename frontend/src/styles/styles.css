@@ -255,3 +255,6 @@ button,.service,.history-title,.prompt-card,.composer,.modal,.plus-menu{transiti
 @keyframes message-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 input[type="checkbox"]{accent-color:#111}
+
+.message-actions{display:flex;flex-wrap:wrap;gap:2px}
+.modal select{margin-bottom:14px}
