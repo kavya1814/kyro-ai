@@ -1,0 +1,30 @@
+# KYROAI — single free Render web service.
+# FastAPI serves both the API and the built React frontend (same origin),
+# which is the simplest reliable free-tier architecture: one service, no
+# CORS split, no paid features.
+services:
+  - type: web
+    name: kyroai
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt && cd frontend && npm ci && npm run build
+    startCommand: cd backend && uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      # Set this in the Render dashboard (Environment). Never commit it.
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: GROQ_FALLBACK_MODEL
+        value: openai/gpt-oss-20b
+      - key: GROQ_BASE_URL
+        value: https://api.groq.com/openai/v1
+      # Your deployed URL, e.g. https://kyroai.onrender.com
+      # (used as the CORS allowlist; same-origin requests work regardless)
+      - key: FRONTEND_URL
+        sync: false
+      - key: ENVIRONMENT
+        value: production
+      - key: PYTHON_VERSION
+        value: "3.12.7"

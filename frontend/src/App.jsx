@@ -1,0 +1,508 @@
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import Markdown from "./components/Markdown.jsx";
+import {
+  clearConversation,
+  deleteConversation,
+  fetchConversation,
+  fetchConversations,
+  streamChat,
+  uploadDocument,
+} from "./services/api.js";
+
+const SERVICES = [
+  { mode: "ask", label: "Legal Question Answering", hint: "Ask about Indian laws, rights and duties" },
+  { mode: "research", label: "Legal Research", hint: "Compare Acts, provisions and terminology" },
+  { mode: "statutory", label: "Statutory Interpretation", hint: "Act, section, meaning and exceptions" },
+  { mode: "document", label: "Document Analysis", hint: "Attach a PDF, DOCX or TXT document" },
+  { mode: "notice", label: "Legal Notice Assistance", hint: "Understand a notice and its deadlines" },
+  { mode: "compliance", label: "Compliance Intelligence", hint: "Obligations, gaps and risk classification" },
+  { mode: "study", label: "Legal Education", hint: "Concepts, distinctions and study notes" },
+  { mode: "drafting", label: "Drafting Assistance", hint: "Preliminary drafts for advocate review" },
+];
+
+const SUGGESTED_PROMPTS = [
+  "Explain the Digital Personal Data Protection Act, 2023.",
+  "What are my rights under the Consumer Protection Act?",
+  "Help me understand a legal notice.",
+  "Explain Section 66 of the IT Act.",
+  "Analyze potential compliance issues in a business agreement.",
+  "Help me understand my legal rights.",
+];
+
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
+
+function formatTime(iso) {
+  if (!iso) return "";
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime())
+    ? ""
+    : date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+}
+
+export default function App() {
+  const [conversations, setConversations] = useState([]);
+  const [activeId, setActiveId] = useState(null);
+  const [messages, setMessages] = useState([]);
+  const [documents, setDocuments] = useState([]);
+  const [input, setInput] = useState("");
+  const [mode, setMode] = useState("ask");
+  const [model, setModel] = useState("primary");
+  const [busy, setBusy] = useState(false);
+  const [streamingText, setStreamingText] = useState("");
+  const [error, setError] = useState("");
+  const [attachment, setAttachment] = useState(null);
+  const [uploadStatus, setUploadStatus] = useState("");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [panel, setPanel] = useState(null); // "settings" | "about" | null
+  const [copiedId, setCopiedId] = useState(null);
+  const fileInputRef = useRef(null);
+  const textareaRef = useRef(null);
+  const scrollRef = useRef(null);
+
+  const refreshHistory = useCallback(async () => {
+    try {
+      setConversations(await fetchConversations());
+    } catch {
+      /* history is best-effort; chat still works */
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshHistory();
+  }, [refreshHistory]);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [messages, streamingText, busy]);
+
+  const newChat = () => {
+    setActiveId(null);
+    setMessages([]);
+    setDocuments([]);
+    setInput("");
+    setAttachment(null);
+    setError("");
+    setSidebarOpen(false);
+    textareaRef.current?.focus();
+  };
+
+  const openConversation = async (id) => {
+    try {
+      const conv = await fetchConversation(id);
+      setActiveId(conv.id);
+      setMessages(conv.messages);
+      setDocuments(conv.documents || []);
+      setError("");
+      setSidebarOpen(false);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const removeConversation = async (id) => {
+    try {
+      await deleteConversation(id);
+      if (id === activeId) newChat();
+      await refreshHistory();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const clearCurrent = async () => {
+    if (!activeId) {
+      newChat();
+      return;
+    }
+    try {
+      const conv = await clearConversation(activeId);
+      setMessages(conv.messages);
+      setDocuments([]);
+      await refreshHistory();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const chooseService = (serviceMode) => {
+    setMode(serviceMode);
+    setSidebarOpen(false);
+    if (serviceMode === "document") fileInputRef.current?.click();
+    else textareaRef.current?.focus();
+  };
+
+  const onFileChosen = (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!/\.(pdf|docx|txt)$/i.test(file.name)) {
+      setError("Unsupported file type. Please attach a PDF, DOCX, or TXT document.");
+      return;
+    }
+    if (file.size > MAX_FILE_BYTES) {
+      setError("Document exceeds the 10 MB limit.");
+      return;
+    }
+    setError("");
+    setAttachment(file);
+    if (mode === "ask") setMode("document");
+  };
+
+  const copyMessage = async (message) => {
+    try {
+      await navigator.clipboard.writeText(message.content);
+      setCopiedId(message.id);
+      setTimeout(() => setCopiedId(null), 1600);
+    } catch {
+      setError("Copy failed — your browser blocked clipboard access.");
+    }
+  };
+
+  const send = async (rawText) => {
+    const text = (rawText ?? input).trim();
+    if (busy) return;
+    if (!text && !attachment) return;
+    setError("");
+    setBusy(true);
+    const userMessage = {
+      id: `local-${Date.now()}`,
+      role: "user",
+      content: attachment ? `[Uploaded ${attachment.name}] ${text || "Please analyse this document."}` : text,
+      created_at: new Date().toISOString(),
+    };
+    setMessages((prev) => [...prev, userMessage]);
+    setInput("");
+
+    try {
+      if (attachment) {
+        setUploadStatus(`Uploading and analysing ${attachment.name}…`);
+        const result = await uploadDocument({
+          file: attachment,
+          conversationId: activeId,
+          question: text,
+          mode: mode === "ask" ? "document" : mode,
+          model,
+        });
+        setActiveId(result.conversation_id);
+        setDocuments((prev) => [...prev, result.document]);
+        setMessages((prev) => [...prev, result.message]);
+        setAttachment(null);
+        setUploadStatus("");
+      } else {
+        setStreamingText("");
+        const result = await streamChat(
+          { message: text, conversationId: activeId, mode, model },
+          {
+            onMeta: (meta) => setActiveId(meta.conversation_id),
+            onDelta: (delta) => setStreamingText((prev) => prev + delta),
+          }
+        );
+        setActiveId(result.conversation_id);
+        setMessages((prev) => [...prev, result.message]);
+        setStreamingText("");
+      }
+      await refreshHistory();
+    } catch (err) {
+      // Preserve the user's typed message so nothing is lost on API failure.
+      setInput(text);
+      setStreamingText("");
+      setUploadStatus("");
+      const retry = err.retryAfter ? ` You can retry in about ${err.retryAfter} seconds.` : "";
+      setError(`${err.message}${retry} Your message has been restored in the input box.`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onComposerKeyDown = (event) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      send();
+    }
+  };
+
+  const showWelcome = messages.length === 0 && !busy;
+
+  return (
+    <div className="app-shell">
+      <button
+        className="drawer-toggle"
+        aria-label={sidebarOpen ? "Close menu" : "Open menu"}
+        aria-expanded={sidebarOpen}
+        onClick={() => setSidebarOpen((open) => !open)}
+      >
+        ☰
+      </button>
+      {sidebarOpen && <div className="scrim" onClick={() => setSidebarOpen(false)} aria-hidden="true" />}
+
+      <aside className={`sidebar ${sidebarOpen ? "open" : ""}`} aria-label="KYROAI navigation">
+        <div className="brand">
+          <div className="brand-mark" aria-hidden="true">§</div>
+          <div>
+            <div className="brand-name">KYROAI</div>
+            <div className="brand-tagline">Beyond Conversations. Towards Legal Intelligence.</div>
+          </div>
+        </div>
+
+        <button className="new-chat" onClick={newChat}>+ New chat</button>
+
+        <nav className="sidebar-section" aria-label="Recent conversations">
+          <h2>Recent conversations</h2>
+          {conversations.length === 0 ? (
+            <p className="muted small">No conversations yet in this session.</p>
+          ) : (
+            <ul className="history-list">
+              {conversations.map((conv) => (
+                <li key={conv.id} className={conv.id === activeId ? "active" : ""}>
+                  <button className="history-title" onClick={() => openConversation(conv.id)} title={conv.title}>
+                    {conv.title}
+                  </button>
+                  <button
+                    className="icon-button"
+                    aria-label={`Delete conversation: ${conv.title}`}
+                    onClick={() => removeConversation(conv.id)}
+                  >
+                    🗑
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="muted small">
+            History is session-based and ephemeral — it is not permanently stored and clears when the
+            server restarts.
+          </p>
+        </nav>
+
+        <nav className="sidebar-section" aria-label="Legal services">
+          <h2>Legal services</h2>
+          <ul className="service-list">
+            {SERVICES.map((service) => (
+              <li key={service.mode}>
+                <button
+                  className={mode === service.mode ? "service active" : "service"}
+                  aria-pressed={mode === service.mode}
+                  onClick={() => chooseService(service.mode)}
+                >
+                  <span>{service.label}</span>
+                  <small>{service.hint}</small>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div className="sidebar-footer">
+          <button className="footer-link" onClick={() => setPanel("settings")}>Settings</button>
+          <button className="footer-link" onClick={() => setPanel("about")}>About KyroAI</button>
+        </div>
+      </aside>
+
+      <main className="main">
+        <header className="topbar">
+          <div>
+            <strong>KYROAI</strong>
+            <span className="topbar-mode">
+              {SERVICES.find((s) => s.mode === mode)?.label} ·{" "}
+              {model === "primary" ? "GPT-OSS 120B" : "GPT-OSS 20B"} via Groq
+            </span>
+          </div>
+          {messages.length > 0 && (
+            <button className="ghost-button" onClick={clearCurrent} disabled={busy}>
+              Clear conversation
+            </button>
+          )}
+        </header>
+
+        <div className="chat-scroll" ref={scrollRef}>
+          {showWelcome ? (
+            <section className="welcome" aria-label="Welcome">
+              <div className="welcome-mark" aria-hidden="true">§</div>
+              <h1>KYROAI</h1>
+              <p className="welcome-subtitle">Your Intelligent Legal Assistant.</p>
+              <p className="welcome-line">
+                Understand the law. Explore your rights. Navigate legal complexity.
+              </p>
+              <p className="welcome-body">
+                Welcome to KyroAI. Describe your legal concern, explore Indian legislation, or ask a
+                question. I'll help you understand the relevant legal information step by step.
+              </p>
+              <div className="prompt-grid">
+                {SUGGESTED_PROMPTS.map((prompt) => (
+                  <button key={prompt} className="prompt-card" onClick={() => send(prompt)} disabled={busy}>
+                    {prompt}
+                  </button>
+                ))}
+              </div>
+              <p className="muted small welcome-note">
+                KYROAI provides legal information, not legal advice, and is not a licensed advocate.
+                Avoid sharing unnecessary sensitive personal information — there is no lawyer-client
+                privilege here.
+              </p>
+            </section>
+          ) : (
+            <div className="messages" aria-live="polite">
+              {documents.length > 0 && (
+                <div className="document-chips" aria-label="Documents in this conversation">
+                  {documents.map((doc) => (
+                    <span key={doc.id} className="document-chip">
+                      📄 {doc.filename}
+                      {doc.truncated ? " (partially reviewed — truncated)" : ""}
+                    </span>
+                  ))}
+                </div>
+              )}
+              {messages.map((message) => (
+                <article key={message.id} className={`message ${message.role}`}>
+                  <div className="message-meta">
+                    <span>{message.role === "user" ? "You" : "KYROAI"}</span>
+                    <time dateTime={message.created_at}>{formatTime(message.created_at)}</time>
+                    {message.role === "assistant" && (
+                      <button className="copy-button" onClick={() => copyMessage(message)}>
+                        {copiedId === message.id ? "Copied" : "Copy"}
+                      </button>
+                    )}
+                  </div>
+                  {message.role === "assistant" ? (
+                    <Markdown text={message.content} />
+                  ) : (
+                    <p className="user-text">{message.content}</p>
+                  )}
+                </article>
+              ))}
+              {busy && streamingText && (
+                <article className="message assistant" aria-label="KYROAI is responding">
+                  <div className="message-meta"><span>KYROAI</span><span className="muted">responding…</span></div>
+                  <Markdown text={streamingText} />
+                </article>
+              )}
+              {busy && !streamingText && (
+                <div className="typing" role="status" aria-label="KYROAI is thinking">
+                  <span /><span /><span />
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {error && (
+          <div className="error-banner" role="alert">
+            {error}
+            <button className="icon-button" aria-label="Dismiss error" onClick={() => setError("")}>✕</button>
+          </div>
+        )}
+        {uploadStatus && <div className="upload-status" role="status">{uploadStatus}</div>}
+
+        <div className="composer-wrap">
+          {attachment && (
+            <div className="attachment-chip">
+              📎 {attachment.name} ({Math.max(1, Math.round(attachment.size / 1024))} KB)
+              <button className="icon-button" aria-label="Remove attachment" onClick={() => setAttachment(null)}>
+                ✕
+              </button>
+            </div>
+          )}
+          <div className="composer">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".pdf,.docx,.txt"
+              className="visually-hidden"
+              aria-label="Attach a PDF, DOCX, or TXT document"
+              onChange={onFileChosen}
+            />
+            <button
+              className="attach-button"
+              aria-label="Attach document (PDF, DOCX, or TXT, up to 10 MB)"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={busy}
+            >
+              📎
+            </button>
+            <label className="visually-hidden" htmlFor="kyroai-input">
+              Describe your legal concern or ask a question
+            </label>
+            <textarea
+              id="kyroai-input"
+              ref={textareaRef}
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+              onKeyDown={onComposerKeyDown}
+              placeholder="Describe your legal concern in your own words…"
+              rows={2}
+              maxLength={8000}
+              disabled={busy}
+            />
+            <button
+              className="send-button"
+              onClick={() => send()}
+              disabled={busy || (!input.trim() && !attachment)}
+            >
+              {busy ? "Working…" : "Send"}
+            </button>
+          </div>
+          <p className="disclaimer">
+            KYROAI provides legal information about Indian law, not legal advice. Verify provisions
+            against official sources (e.g. India Code) and consult a qualified advocate for serious
+            matters.
+          </p>
+        </div>
+      </main>
+
+      {panel && (
+        <div className="modal-backdrop" onClick={() => setPanel(null)}>
+          <div
+            className="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label={panel === "settings" ? "Settings" : "About KyroAI"}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button className="icon-button modal-close" aria-label="Close" onClick={() => setPanel(null)}>
+              ✕
+            </button>
+            {panel === "settings" ? (
+              <>
+                <h2>Settings</h2>
+                <label htmlFor="model-select">AI model (via Groq)</label>
+                <select id="model-select" value={model} onChange={(event) => setModel(event.target.value)}>
+                  <option value="primary">GPT-OSS 120B — primary (openai/gpt-oss-120b)</option>
+                  <option value="secondary">GPT-OSS 20B — secondary (openai/gpt-oss-20b)</option>
+                </select>
+                <p className="muted small">
+                  The secondary model is a lighter alternative; rate limits may be shared across
+                  models, so switching does not guarantee bypassing a usage limit.
+                </p>
+                <p className="muted small">
+                  Conversations are stored only in server memory for your anonymous session and are
+                  lost on restart. Uploaded documents are processed in memory and never written to
+                  disk. The Groq API key exists only on the backend.
+                </p>
+              </>
+            ) : (
+              <>
+                <h2>About KyroAI</h2>
+                <p>
+                  <strong>KYROAI</strong> is an Indian Legal Intelligence platform for citizens,
+                  students, researchers, lawyers, startups, and organizations.
+                </p>
+                <p>“Beyond Conversations. Towards Legal Intelligence.”</p>
+                <p>
+                  Understand the person. Analyse the problem. Verify the law. Explain the solution.
+                </p>
+                <p className="muted small">
+                  Coverage prioritises the IT Act 2000, DPDP Act 2023, Consumer Protection Act 2019,
+                  Bharatiya Nyaya Sanhita 2023, Bharatiya Nagarik Suraksha Sanhita 2023, and
+                  Bharatiya Sakshya Adhiniyam 2023, with historical codes (IPC, CrPC, Evidence Act)
+                  distinguished where relevant. KYROAI is an AI assistant, not a licensed advocate,
+                  and does not guarantee legal outcomes.
+                </p>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
