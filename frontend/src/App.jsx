@@ -239,8 +239,8 @@ export default function App() {
 
       <aside className={`sidebar ${sidebarOpen ? "open" : ""}`} aria-label="KYROAI navigation">
         <div className="brand">
-          <div className="brand-mark" aria-hidden="true">§</div>
-          <div className="brand-name">KYROAI</div>
+          <img className="brand-logo" src="/logo.svg" alt="" aria-hidden="true" />
+          <div><div className="brand-name">KYROAI</div><div className="brand-byline">by Kavya Chalichemala</div></div>
         </div>
 
         <button className="new-chat" onClick={newChat}><span aria-hidden="true">✎</span> New chat</button>
@@ -308,8 +308,12 @@ export default function App() {
         <div className="chat-scroll" ref={scrollRef}>
           {showWelcome ? (
             <section className="welcome" aria-label="Welcome">
+              <img className="welcome-logo" src="/logo.svg" alt="KYROAI logo by Kavya Chalichemala" />
               <h1>What legal help do you need?</h1>
               <p className="welcome-subtitle">Ask in your own words. KYROAI will keep it clear and step by step.</p>
+              <div className="trust-row" aria-label="KYROAI strengths">
+                <span>Official-source RAG</span><span>Emotionally aware</span><span>Drafting help</span>
+              </div>
               <div className="prompt-grid">
                 {SUGGESTED_PROMPTS.map((prompt) => (
                   <button key={prompt} className="prompt-card" onClick={() => send(prompt)} disabled={busy}>
@@ -489,6 +493,7 @@ KYROAI can make mistakes. Verify important legal information and consult a quali
                   students, researchers, lawyers, startups, and organizations.
                 </p>
                 <p>“Beyond Conversations. Towards Legal Intelligence.”</p>
+                <p className="muted small">Created by Kavya Chalichemala.</p>
                 <p>
                   Understand the person. Analyse the problem. Verify the law. Explain the solution.
                 </p>
