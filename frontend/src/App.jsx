@@ -92,6 +92,14 @@ export default function App() {
   }, [refreshHistory]);
 
   useEffect(() => {
+    const closePlus = (event) => {
+      if (event.key === "Escape") setPlusOpen(false);
+    };
+    window.addEventListener("keydown", closePlus);
+    return () => window.removeEventListener("keydown", closePlus);
+  }, []);
+
+  useEffect(() => {
     const el = scrollRef.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages, streamingText, busy]);
@@ -403,12 +411,14 @@ export default function App() {
                 className="attach-button"
                 aria-label="Add file or choose a legal tool"
                 aria-expanded={plusOpen}
-                onClick={() => setPlusOpen((open) => !open)}
+                onClick={() => { setSidebarOpen(false); setPlusOpen((open) => !open); }}
                 disabled={busy}
               >
                 <Icon name="plus" size={21} />
               </button>
               {plusOpen && (
+                <>
+                <button className="plus-backdrop" aria-label="Close files and legal tools" onClick={() => { setPlusOpen(false); textareaRef.current?.focus(); }} />
                 <div className="plus-menu" role="menu" aria-label="Files and legal tools">
                   <button role="menuitem" onClick={() => { setPlusOpen(false); fileInputRef.current?.click(); }}>
                     <Icon name="paperclip" /><span><strong>Add file</strong><small>PDF, DOCX or TXT · up to 10 MB</small></span>
@@ -421,6 +431,7 @@ export default function App() {
                     </button>
                   ))}
                 </div>
+                </>
               )}
             </div>
             <label className="visually-hidden" htmlFor="kyroai-input">
@@ -430,6 +441,7 @@ export default function App() {
               id="kyroai-input"
               ref={textareaRef}
               value={input}
+              onFocus={() => setPlusOpen(false)}
               onChange={(event) => setInput(event.target.value)}
               onKeyDown={onComposerKeyDown}
               placeholder="Message KYROAI"
