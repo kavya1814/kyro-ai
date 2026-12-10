@@ -23,7 +23,8 @@ const SERVICES = [
 const SUGGESTED_PROMPTS = [
   "I received a legal notice. What should I do?",
   "Explain Section 66 of the IT Act simply.",
-  "What are my consumer rights in India?",
+  "Draft a police complaint for an FIR.",
+  "Draft a legal notice for me.",
   "Help me understand my legal rights.",
 ];
 

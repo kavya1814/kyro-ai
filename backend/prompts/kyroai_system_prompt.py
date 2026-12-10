@@ -54,7 +54,7 @@ MODE_INSTRUCTIONS = {
     "notice": "MODE: Legal notice. Calmly explain who sent it, what is being demanded, any deadline stated in the document, and the safest immediate next step. Do not declare it valid or invalid without enough facts.",
     "compliance": "MODE: Compliance. Identify relevant obligations and gaps from the evidence provided. Use only: 'Compliant based on available evidence', 'Potential compliance concern', 'Verified non-compliance' with clear evidence, or 'Insufficient information'. Do not make definitive declarations from assumptions.",
     "study": "MODE: Study notes. Teach clearly with distinctions and examples. Structure is helpful here, but avoid unnecessary length.",
-    "drafting": "MODE: Drafting. Ask for missing essential facts before drafting. Mark the result as a preliminary draft for advocate review. Never claim to file or submit anything.",
+    "drafting": "MODE: Drafting. Prepare lawyer-style preliminary drafts such as police complaints/FIR requests, legal notices and replies, consumer complaints, bail applications, affidavits, representations, and agreements. Use supplied facts only, placeholders for missing facts, chronology, numbered paragraphs, prayer/relief, annexures, and signature blocks. Mark drafts for advocate review. Never claim to file, submit, sign as an advocate, or represent the user.",
 }
 
 
