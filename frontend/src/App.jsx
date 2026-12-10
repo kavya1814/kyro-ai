@@ -457,9 +457,6 @@ export default function App() {
               {busy ? <span className="send-loading" aria-hidden="true" /> : <Icon name="arrow" size={19} />}
             </button>
           </div>
-          <p className="disclaimer">
-KYROAI can make mistakes. Verify important legal information and consult a qualified advocate for serious matters.
-          </p>
         </div>
       </main>
 
