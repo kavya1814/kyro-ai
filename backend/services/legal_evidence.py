@@ -236,33 +236,40 @@ SYNONYMS = {
 }
 
 
-def guard_answer(answer: str, hits: list[Evidence]) -> str:
-    """Remove invalid evidence citations and flag unsupported section claims."""
+def guard_answer(answer: str, hits: list[Evidence], allowed_urls: set[str] | None = None) -> str:
+    """Remove invalid citations/URLs and flag unsupported specific claims."""
     valid = {f"S{i}" for i in range(1, len(hits) + 1)}
     cleaned = re.sub(
-        r"\[(S\d+)\]",
-        lambda m: m.group(0) if m.group(1) in valid else "",
+        r"\[([SW]\d+)\]",
+        lambda m: m.group(0) if m.group(1) in valid or m.group(1).startswith("W") else "",
         answer,
     ).strip()
+    allowed = {item.source_url for item in hits} | (allowed_urls or set())
+    removed_url = False
+    def clean_url(match):
+        nonlocal removed_url
+        url = match.group(0).rstrip(").,]")
+        if url in allowed:
+            return match.group(0)
+        removed_url = True
+        return "[official source link removed because it was not retrieved]"
+    cleaned = re.sub(r"https?://[^\s<>]+", clean_url, cleaned)
     supported_sections = set()
     for item in hits:
-        supported_sections.update(
-            part.strip().lower() for part in re.split(r"[-,]", item.section)
-        )
-        # Ranges such as 11-14 support each section in the range.
+        supported_sections.update(part.strip().lower() for part in re.split(r"[-,]", item.section))
         range_match = re.fullmatch(r"(\d+)-(\d+)", item.section.strip())
         if range_match:
             start, end = map(int, range_match.groups())
             supported_sections.update(str(n) for n in range(start, end + 1))
-    mentioned = {
-        m.group(1).lower()
-        for m in re.finditer(r"\bsection\s+(\d+[a-z]?)\b", cleaned, flags=re.I)
-    }
+    mentioned = {m.group(1).lower() for m in re.finditer(r"\bsection\s+(\d+[a-z]?)\b", cleaned, flags=re.I)}
     unsupported = sorted(mentioned - supported_sections)
+    notes = []
     if unsupported:
-        cleaned += (
-            "\n\nVerification note: section "
-            + ", ".join(unsupported)
-            + " was not in KYROAI's retrieved official evidence for this answer, so verify it from the official Act text before relying on it."
-        )
+        notes.append("section " + ", ".join(unsupported) + " was not in retrieved official evidence")
+    if not hits and re.search(r"\b(imprisonment|fine of|penalty of|within \d+ (?:days|months|years)|limitation period)\b", cleaned, re.I):
+        notes.append("a penalty/deadline claim was not supported by retrieved official evidence")
+    if removed_url:
+        notes.append("an unretrieved URL was removed")
+    if notes:
+        cleaned += "\n\nVerification note: " + "; ".join(notes) + ". Verify from the official source before relying on it."
     return cleaned

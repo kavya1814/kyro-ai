@@ -38,3 +38,14 @@ def test_guard_removes_invalid_citation_and_flags_section():
 def test_synonym_retrieval_for_hacked_account():
     found = [item.id for item in retrieve("My account was hacked and data was copied")]
     assert "IT-66" in found or "IT-43" in found
+
+
+def test_guard_removes_unretrieved_url_and_flags_deadline_without_evidence():
+    from services.legal_evidence import guard_answer
+
+    guarded = guard_answer(
+        "File within 30 days. See https://example.com/fake-law",
+        [],
+    )
+    assert "https://example.com/fake-law" not in guarded
+    assert "penalty/deadline claim" in guarded
