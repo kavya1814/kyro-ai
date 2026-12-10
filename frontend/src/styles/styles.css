@@ -225,7 +225,7 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 @media(prefers-color-scheme:dark){.plus-menu{background:#2f2f2f}.modal textarea{background:#242424}.welcome h1{background:linear-gradient(90deg,#fff,#c9c2ff,#ffb3cb);-webkit-background-clip:text;background-clip:text}}
 .ui-icon{display:inline-block;vertical-align:-3px;flex-shrink:0}
 .new-chat{display:flex;align-items:center;gap:9px}
-.attach-button,.send-button,.drawer-toggle{display:grid;place-items:center}
+.attach-button,.send-button{display:grid;place-items:center}
 .send-loading{width:15px;height:15px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 
@@ -234,3 +234,5 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 @keyframes plus-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
 @media(max-width:860px){.plus-menu{left:0;bottom:54px;width:min(320px,calc(100vw - 32px));max-height:min(520px,calc(100dvh - 150px))}}
 @media(prefers-reduced-motion:reduce){.plus-menu{animation:none}}
+
+@media(min-width:861px){.drawer-toggle{display:none!important}}
