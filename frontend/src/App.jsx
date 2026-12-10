@@ -55,6 +55,7 @@ export default function App() {
   const [panel, setPanel] = useState(null); // "settings" | "about" | null
   const [copiedId, setCopiedId] = useState(null);
   const [memory, setMemory] = useState(loadMemory);
+  const [plusOpen, setPlusOpen] = useState(false);
   const fileInputRef = useRef(null);
   const textareaRef = useRef(null);
   const scrollRef = useRef(null);
@@ -128,6 +129,7 @@ export default function App() {
   const chooseService = (serviceMode) => {
     setMode(serviceMode);
     setSidebarOpen(false);
+    setPlusOpen(false);
     if (serviceMode === "document") fileInputRef.current?.click();
     else textareaRef.current?.focus();
   };
@@ -269,23 +271,6 @@ export default function App() {
           )}
         </nav>
 
-        <nav className="sidebar-section" aria-label="Legal services">
-          <h2>Legal tools</h2>
-          <ul className="service-list">
-            {SERVICES.map((service) => (
-              <li key={service.mode}>
-                <button
-                  className={mode === service.mode ? "service active" : "service"}
-                  aria-pressed={mode === service.mode}
-                  onClick={() => chooseService(service.mode)}
-                >
-<span>{service.label}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
         <div className="sidebar-footer">
           <button className="footer-link" onClick={() => setPanel("settings")}>Settings</button>
           <button className="footer-link" onClick={() => setPanel("about")}>About KyroAI</button>
@@ -379,6 +364,12 @@ export default function App() {
               </button>
             </div>
           )}
+          {mode !== "ask" && (
+            <div className="mode-chip">
+              {SERVICES.find((s) => s.mode === mode)?.label}
+              <button aria-label="Use general legal question mode" onClick={() => setMode("ask")}>×</button>
+            </div>
+          )}
           <div className="composer">
             <input
               ref={fileInputRef}
@@ -388,14 +379,31 @@ export default function App() {
               aria-label="Attach a PDF, DOCX, or TXT document"
               onChange={onFileChosen}
             />
-            <button
-              className="attach-button"
-              aria-label="Attach document (PDF, DOCX, or TXT, up to 10 MB)"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={busy}
-            >
-              +
-            </button>
+            <div className="plus-wrap">
+              <button
+                className="attach-button"
+                aria-label="Add file or choose a legal tool"
+                aria-expanded={plusOpen}
+                onClick={() => setPlusOpen((open) => !open)}
+                disabled={busy}
+              >
+                +
+              </button>
+              {plusOpen && (
+                <div className="plus-menu" role="menu" aria-label="Files and legal tools">
+                  <button role="menuitem" onClick={() => { setPlusOpen(false); fileInputRef.current?.click(); }}>
+                    <span aria-hidden="true">📎</span><span><strong>Add file</strong><small>PDF, DOCX or TXT · up to 10 MB</small></span>
+                  </button>
+                  <div className="plus-divider" />
+                  <p>Legal tools</p>
+                  {SERVICES.map((service) => (
+                    <button key={service.mode} role="menuitem" className={mode === service.mode ? "selected" : ""} onClick={() => chooseService(service.mode)}>
+                      <span aria-hidden="true">{mode === service.mode ? "✓" : "§"}</span><span>{service.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
             <label className="visually-hidden" htmlFor="kyroai-input">
               Describe your legal concern or ask a question
             </label>
@@ -427,7 +435,7 @@ KYROAI can make mistakes. Verify important legal information and consult a quali
       {panel && (
         <div className="modal-backdrop" onClick={() => setPanel(null)}>
           <div
-            className="modal"
+            className={`modal ${panel}-modal`}
             role="dialog"
             aria-modal="true"
             aria-label={panel === "settings" ? "Settings" : "About KyroAI"}
@@ -438,7 +446,7 @@ KYROAI can make mistakes. Verify important legal information and consult a quali
             </button>
             {panel === "settings" ? (
               <>
-                <h2>Settings</h2>
+                <div className="panel-hero"><img src="/logo.svg" alt="" /><div><h2>Settings</h2><p>Make KYROAI feel personal, calm and yours.</p></div></div>
                 <label htmlFor="model-select">AI model (via Groq)</label>
                 <select id="model-select" value={model} onChange={(event) => setModel(event.target.value)}>
                   <option value="primary">GPT-OSS 120B — primary (openai/gpt-oss-120b)</option>
@@ -487,13 +495,13 @@ KYROAI can make mistakes. Verify important legal information and consult a quali
               </>
             ) : (
               <>
-                <h2>About KyroAI</h2>
+                <div className="panel-hero about-hero"><img src="/logo.svg" alt="KYROAI logo" /><div><h2>KYROAI</h2><p>Beyond Conversations. Towards Legal Intelligence.</p></div></div>
                 <p>
                   <strong>KYROAI</strong> is an Indian Legal Intelligence platform for citizens,
                   students, researchers, lawyers, startups, and organizations.
                 </p>
-                <p>“Beyond Conversations. Towards Legal Intelligence.”</p>
-                <p className="muted small">Created by Kavya Chalichemala.</p>
+                <div className="about-grid"><span>Official-source RAG</span><span>Emotional intelligence</span><span>Legal drafting</span><span>Cross-chat memory</span></div>
+                <p className="creator-line">Created with care by <strong>Kavya Chalichemala</strong></p>
                 <p>
                   Understand the person. Analyse the problem. Verify the law. Explain the solution.
                 </p>
