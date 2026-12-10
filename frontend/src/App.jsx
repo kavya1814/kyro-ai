@@ -25,7 +25,6 @@ const SUGGESTED_PROMPTS = [
   "Explain Section 66 of the IT Act simply.",
   "Draft a police complaint for an FIR.",
   "Draft a legal notice for me.",
-  "Help me understand my legal rights.",
 ];
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
