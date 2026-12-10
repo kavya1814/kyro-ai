@@ -46,7 +46,9 @@ def test_chat_roundtrip_and_context(client, fake_groq):
     system = fake_groq.calls[0]["messages"][0]
     assert system["role"] == "system"
     assert "KYROAI" in system["content"]
-    assert "Statutory interpretation" in system["content"]
+    assert "Explain a law or section" in system["content"]
+    assert "Be concise by default" in system["content"]
+    assert res.headers["x-content-type-options"] == "nosniff"
 
     # Follow-up in same conversation carries context and can pick secondary model.
     res2 = client.post(

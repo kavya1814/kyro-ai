@@ -31,10 +31,14 @@ FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
 
 def create_app(settings: Settings | None = None, groq_service=None, store=None) -> FastAPI:
     settings = settings or Settings()
+    production = settings.environment == "production"
     app = FastAPI(
         title="KYROAI — Indian Legal Intelligence API",
-        version="1.0.0",
+        version="2.0.0",
         description="Legal information and research assistance for Indian law. Not legal advice.",
+        docs_url=None if production else "/docs",
+        redoc_url=None if production else "/redoc",
+        openapi_url=None if production else "/openapi.json",
     )
     app.state.settings = settings
     app.state.groq = groq_service or GroqService(settings)
@@ -51,6 +55,16 @@ def create_app(settings: Settings | None = None, groq_service=None, store=None) 
         allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
         allow_headers=["Content-Type", "X-Session-Id"],
     )
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+        response.headers["Cache-Control"] = "no-store"
+        return response
 
     app.add_exception_handler(ApiError, api_error_handler)
 

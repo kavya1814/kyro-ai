@@ -10,22 +10,20 @@ import {
 } from "./services/api.js";
 
 const SERVICES = [
-  { mode: "ask", label: "Legal Question Answering", hint: "Ask about Indian laws, rights and duties" },
-  { mode: "research", label: "Legal Research", hint: "Compare Acts, provisions and terminology" },
-  { mode: "statutory", label: "Statutory Interpretation", hint: "Act, section, meaning and exceptions" },
-  { mode: "document", label: "Document Analysis", hint: "Attach a PDF, DOCX or TXT document" },
-  { mode: "notice", label: "Legal Notice Assistance", hint: "Understand a notice and its deadlines" },
-  { mode: "compliance", label: "Compliance Intelligence", hint: "Obligations, gaps and risk classification" },
-  { mode: "study", label: "Legal Education", hint: "Concepts, distinctions and study notes" },
-  { mode: "drafting", label: "Drafting Assistance", hint: "Preliminary drafts for advocate review" },
+  { mode: "ask", label: "Ask a legal question" },
+  { mode: "research", label: "Legal research" },
+  { mode: "statutory", label: "Explain a law or section" },
+  { mode: "document", label: "Review a document" },
+  { mode: "notice", label: "Understand a legal notice" },
+  { mode: "compliance", label: "Check compliance" },
+  { mode: "study", label: "Study notes" },
+  { mode: "drafting", label: "Draft a document" },
 ];
 
 const SUGGESTED_PROMPTS = [
-  "Explain the Digital Personal Data Protection Act, 2023.",
-  "What are my rights under the Consumer Protection Act?",
-  "Help me understand a legal notice.",
-  "Explain Section 66 of the IT Act.",
-  "Analyze potential compliance issues in a business agreement.",
+  "I received a legal notice. What should I do?",
+  "Explain Section 66 of the IT Act simply.",
+  "What are my consumer rights in India?",
   "Help me understand my legal rights.",
 ];
 
@@ -239,18 +237,15 @@ export default function App() {
       <aside className={`sidebar ${sidebarOpen ? "open" : ""}`} aria-label="KYROAI navigation">
         <div className="brand">
           <div className="brand-mark" aria-hidden="true">§</div>
-          <div>
-            <div className="brand-name">KYROAI</div>
-            <div className="brand-tagline">Beyond Conversations. Towards Legal Intelligence.</div>
-          </div>
+          <div className="brand-name">KYROAI</div>
         </div>
 
-        <button className="new-chat" onClick={newChat}>+ New chat</button>
+        <button className="new-chat" onClick={newChat}><span aria-hidden="true">✎</span> New chat</button>
 
         <nav className="sidebar-section" aria-label="Recent conversations">
-          <h2>Recent conversations</h2>
+          <h2>Chats</h2>
           {conversations.length === 0 ? (
-            <p className="muted small">No conversations yet in this session.</p>
+            <p className="muted small">No chats yet.</p>
           ) : (
             <ul className="history-list">
               {conversations.map((conv) => (
@@ -269,14 +264,10 @@ export default function App() {
               ))}
             </ul>
           )}
-          <p className="muted small">
-            History is session-based and ephemeral — it is not permanently stored and clears when the
-            server restarts.
-          </p>
         </nav>
 
         <nav className="sidebar-section" aria-label="Legal services">
-          <h2>Legal services</h2>
+          <h2>Legal tools</h2>
           <ul className="service-list">
             {SERVICES.map((service) => (
               <li key={service.mode}>
@@ -285,8 +276,7 @@ export default function App() {
                   aria-pressed={mode === service.mode}
                   onClick={() => chooseService(service.mode)}
                 >
-                  <span>{service.label}</span>
-                  <small>{service.hint}</small>
+<span>{service.label}</span>
                 </button>
               </li>
             ))}
@@ -301,16 +291,13 @@ export default function App() {
 
       <main className="main">
         <header className="topbar">
-          <div>
+          <div className="topbar-title">
             <strong>KYROAI</strong>
-            <span className="topbar-mode">
-              {SERVICES.find((s) => s.mode === mode)?.label} ·{" "}
-              {model === "primary" ? "GPT-OSS 120B" : "GPT-OSS 20B"} via Groq
-            </span>
+            <span>{SERVICES.find((s) => s.mode === mode)?.label}</span>
           </div>
           {messages.length > 0 && (
             <button className="ghost-button" onClick={clearCurrent} disabled={busy}>
-              Clear conversation
+              Clear chat
             </button>
           )}
         </header>
@@ -318,16 +305,8 @@ export default function App() {
         <div className="chat-scroll" ref={scrollRef}>
           {showWelcome ? (
             <section className="welcome" aria-label="Welcome">
-              <div className="welcome-mark" aria-hidden="true">§</div>
-              <h1>KYROAI</h1>
-              <p className="welcome-subtitle">Your Intelligent Legal Assistant.</p>
-              <p className="welcome-line">
-                Understand the law. Explore your rights. Navigate legal complexity.
-              </p>
-              <p className="welcome-body">
-                Welcome to KyroAI. Describe your legal concern, explore Indian legislation, or ask a
-                question. I'll help you understand the relevant legal information step by step.
-              </p>
+              <h1>What legal help do you need?</h1>
+              <p className="welcome-subtitle">Ask in your own words. KYROAI will keep it clear and step by step.</p>
               <div className="prompt-grid">
                 {SUGGESTED_PROMPTS.map((prompt) => (
                   <button key={prompt} className="prompt-card" onClick={() => send(prompt)} disabled={busy}>
@@ -335,11 +314,6 @@ export default function App() {
                   </button>
                 ))}
               </div>
-              <p className="muted small welcome-note">
-                KYROAI provides legal information, not legal advice, and is not a licensed advocate.
-                Avoid sharing unnecessary sensitive personal information — there is no lawyer-client
-                privilege here.
-              </p>
             </section>
           ) : (
             <div className="messages" aria-live="polite">
@@ -347,7 +321,7 @@ export default function App() {
                 <div className="document-chips" aria-label="Documents in this conversation">
                   {documents.map((doc) => (
                     <span key={doc.id} className="document-chip">
-                      📄 {doc.filename}
+                      {doc.filename}
                       {doc.truncated ? " (partially reviewed — truncated)" : ""}
                     </span>
                   ))}
@@ -355,17 +329,13 @@ export default function App() {
               )}
               {messages.map((message) => (
                 <article key={message.id} className={`message ${message.role}`}>
-                  <div className="message-meta">
-                    <span>{message.role === "user" ? "You" : "KYROAI"}</span>
-                    <time dateTime={message.created_at}>{formatTime(message.created_at)}</time>
-                    {message.role === "assistant" && (
+                  {message.role === "assistant" ? (
+                    <>
+                      <Markdown text={message.content} />
                       <button className="copy-button" onClick={() => copyMessage(message)}>
                         {copiedId === message.id ? "Copied" : "Copy"}
                       </button>
-                    )}
-                  </div>
-                  {message.role === "assistant" ? (
-                    <Markdown text={message.content} />
+                    </>
                   ) : (
                     <p className="user-text">{message.content}</p>
                   )}
@@ -373,7 +343,6 @@ export default function App() {
               ))}
               {busy && streamingText && (
                 <article className="message assistant" aria-label="KYROAI is responding">
-                  <div className="message-meta"><span>KYROAI</span><span className="muted">responding…</span></div>
                   <Markdown text={streamingText} />
                 </article>
               )}
@@ -397,7 +366,7 @@ export default function App() {
         <div className="composer-wrap">
           {attachment && (
             <div className="attachment-chip">
-              📎 {attachment.name} ({Math.max(1, Math.round(attachment.size / 1024))} KB)
+              {attachment.name} ({Math.max(1, Math.round(attachment.size / 1024))} KB)
               <button className="icon-button" aria-label="Remove attachment" onClick={() => setAttachment(null)}>
                 ✕
               </button>
@@ -418,7 +387,7 @@ export default function App() {
               onClick={() => fileInputRef.current?.click()}
               disabled={busy}
             >
-              📎
+              +
             </button>
             <label className="visually-hidden" htmlFor="kyroai-input">
               Describe your legal concern or ask a question
@@ -429,8 +398,8 @@ export default function App() {
               value={input}
               onChange={(event) => setInput(event.target.value)}
               onKeyDown={onComposerKeyDown}
-              placeholder="Describe your legal concern in your own words…"
-              rows={2}
+              placeholder="Message KYROAI"
+              rows={1}
               maxLength={8000}
               disabled={busy}
             />
@@ -439,13 +408,11 @@ export default function App() {
               onClick={() => send()}
               disabled={busy || (!input.trim() && !attachment)}
             >
-              {busy ? "Working…" : "Send"}
+              {busy ? "…" : "↑"}
             </button>
           </div>
           <p className="disclaimer">
-            KYROAI provides legal information about Indian law, not legal advice. Verify provisions
-            against official sources (e.g. India Code) and consult a qualified advocate for serious
-            matters.
+KYROAI can make mistakes. Verify important legal information and consult a qualified advocate for serious matters.
           </p>
         </div>
       </main>

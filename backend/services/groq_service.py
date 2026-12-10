@@ -95,7 +95,8 @@ class GroqService:
             response = await client.chat.completions.create(
                 model=model,
                 messages=messages,
-                temperature=0.3,
+                temperature=0.1,
+                max_tokens=1600,
             )
         except Exception as exc:  # mapped to a safe, meaningful error
             raise self._map_error(exc) from exc
@@ -110,7 +111,8 @@ class GroqService:
             stream = await client.chat.completions.create(
                 model=model,
                 messages=messages,
-                temperature=0.3,
+                temperature=0.1,
+                max_tokens=1600,
                 stream=True,
             )
             async for chunk in stream:
