@@ -38,6 +38,25 @@ function formatTime(iso) {
     : date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 }
 
+function Icon({ name, size = 18 }) {
+  const paths = {
+    menu: <><path d="M4 7h16M4 12h16M4 17h16" /></>,
+    pen: <><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></>,
+    trash: <><path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15M10 11v6M14 11v6" /></>,
+    x: <><path d="m6 6 12 12M18 6 6 18" /></>,
+    paperclip: <><path d="m21 12.5-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8L13 5a3.7 3.7 0 0 1 5.2 5.2l-8.2 8.2a1.8 1.8 0 0 1-2.6-2.6L15 8.2" /></>,
+    check: <><path d="m4 12.5 5 5L20 6.5" /></>,
+    scale: <><path d="M12 3v18M7 21h10M12 6H5m7 0h7M5 6l-2.5 6a3.5 3.5 0 0 0 5 0L5 6Zm14 0-2.5 6a3.5 3.5 0 0 0 5 0L19 6Z" /></>,
+    plus: <><path d="M12 5v14M5 12h14" /></>,
+    arrow: <><path d="M12 19V5m-6 6 6-6 6 6" /></>,
+  };
+  return (
+    <svg className="ui-icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {paths[name]}
+    </svg>
+  );
+}
+
 export default function App() {
   const [conversations, setConversations] = useState([]);
   const [activeId, setActiveId] = useState(null);
@@ -235,7 +254,7 @@ export default function App() {
         aria-expanded={sidebarOpen}
         onClick={() => setSidebarOpen((open) => !open)}
       >
-        ☰
+        <Icon name="menu" />
       </button>
       {sidebarOpen && <div className="scrim" onClick={() => setSidebarOpen(false)} aria-hidden="true" />}
 
@@ -245,7 +264,7 @@ export default function App() {
           <div><div className="brand-name">KYROAI</div><div className="brand-byline">by Kavya Chalichemala</div></div>
         </div>
 
-        <button className="new-chat" onClick={newChat}><span aria-hidden="true">✎</span> New chat</button>
+        <button className="new-chat" onClick={newChat}><Icon name="pen" size={16} /> New chat</button>
 
         <nav className="sidebar-section" aria-label="Recent conversations">
           <h2>Chats</h2>
@@ -263,7 +282,7 @@ export default function App() {
                     aria-label={`Delete conversation: ${conv.title}`}
                     onClick={() => removeConversation(conv.id)}
                   >
-                    🗑
+                    <Icon name="trash" size={15} />
                   </button>
                 </li>
               ))}
@@ -350,7 +369,7 @@ export default function App() {
         {error && (
           <div className="error-banner" role="alert">
             {error}
-            <button className="icon-button" aria-label="Dismiss error" onClick={() => setError("")}>✕</button>
+            <button className="icon-button" aria-label="Dismiss error" onClick={() => setError("")}><Icon name="x" size={15} /></button>
           </div>
         )}
         {uploadStatus && <div className="upload-status" role="status">{uploadStatus}</div>}
@@ -360,14 +379,14 @@ export default function App() {
             <div className="attachment-chip">
               {attachment.name} ({Math.max(1, Math.round(attachment.size / 1024))} KB)
               <button className="icon-button" aria-label="Remove attachment" onClick={() => setAttachment(null)}>
-                ✕
+                <Icon name="x" size={15} />
               </button>
             </div>
           )}
           {mode !== "ask" && (
             <div className="mode-chip">
               {SERVICES.find((s) => s.mode === mode)?.label}
-              <button aria-label="Use general legal question mode" onClick={() => setMode("ask")}>×</button>
+              <button aria-label="Use general legal question mode" onClick={() => setMode("ask")}><Icon name="x" size={13} /></button>
             </div>
           )}
           <div className="composer">
@@ -387,18 +406,18 @@ export default function App() {
                 onClick={() => setPlusOpen((open) => !open)}
                 disabled={busy}
               >
-                +
+                <Icon name="plus" size={21} />
               </button>
               {plusOpen && (
                 <div className="plus-menu" role="menu" aria-label="Files and legal tools">
                   <button role="menuitem" onClick={() => { setPlusOpen(false); fileInputRef.current?.click(); }}>
-                    <span aria-hidden="true">📎</span><span><strong>Add file</strong><small>PDF, DOCX or TXT · up to 10 MB</small></span>
+                    <Icon name="paperclip" /><span><strong>Add file</strong><small>PDF, DOCX or TXT · up to 10 MB</small></span>
                   </button>
                   <div className="plus-divider" />
                   <p>Legal tools</p>
                   {SERVICES.map((service) => (
                     <button key={service.mode} role="menuitem" className={mode === service.mode ? "selected" : ""} onClick={() => chooseService(service.mode)}>
-                      <span aria-hidden="true">{mode === service.mode ? "✓" : "§"}</span><span>{service.label}</span>
+                      <Icon name={mode === service.mode ? "check" : "scale"} size={16} /><span>{service.label}</span>
                     </button>
                   ))}
                 </div>
@@ -423,7 +442,7 @@ export default function App() {
               onClick={() => send()}
               disabled={busy || (!input.trim() && !attachment)}
             >
-              {busy ? "…" : "↑"}
+              {busy ? <span className="send-loading" aria-hidden="true" /> : <Icon name="arrow" size={19} />}
             </button>
           </div>
           <p className="disclaimer">
@@ -442,7 +461,7 @@ KYROAI can make mistakes. Verify important legal information and consult a quali
             onClick={(event) => event.stopPropagation()}
           >
             <button className="icon-button modal-close" aria-label="Close" onClick={() => setPanel(null)}>
-              ✕
+              <Icon name="x" size={16} />
             </button>
             {panel === "settings" ? (
               <>
