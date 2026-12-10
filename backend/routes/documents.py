@@ -13,7 +13,7 @@ from schemas import DocumentUploadResponse, Mode
 from services.conversation_service import DocumentContext, Message
 from services.document_service import DocumentError, extract_text
 from services.groq_service import GroqError
-from services.legal_evidence import evidence_context
+from services.legal_evidence import evidence_context, guard_answer, retrieve
 from utils.errors import ApiError
 from utils.security import require_session_id
 
@@ -72,9 +72,10 @@ async def upload_document(
         if truncated
         else ""
     )
+    hits = retrieve(user_text)
     messages = [
         {"role": "system", "content": build_system_prompt(mode.value)},
-        {"role": "system", "content": evidence_context(user_text)},
+        {"role": "system", "content": evidence_context(user_text, hits)},
         {
             "role": "system",
             "content": (
@@ -86,7 +87,7 @@ async def upload_document(
         {"role": "user", "content": user_text},
     ]
     try:
-        answer = await request.app.state.groq.complete(messages, resolved_model)
+        answer = guard_answer(await request.app.state.groq.complete(messages, resolved_model), hits)
     except GroqError as exc:
         raise ApiError(exc.status_code, exc.code, exc.message, exc.retry_after) from exc
 

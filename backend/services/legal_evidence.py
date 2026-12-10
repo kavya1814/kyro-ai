@@ -148,6 +148,8 @@ def _normalise(text: str) -> str:
     text = text.lower()
     for alias, expansion in ALIASES.items():
         text = re.sub(rf"\b{re.escape(alias)}\b", f"{alias} {expansion}", text)
+    for word, expansion in SYNONYMS.items():
+        text = re.sub(rf"\b{re.escape(word)}\b", f"{word} {expansion}", text)
     return text
 
 
@@ -170,10 +172,15 @@ def retrieve(query: str, limit: int = 4) -> list[Evidence]:
         haystack = f"{item.act} section {item.section} {item.title} {item.proposition} {' '.join(item.keywords)}"
         doc_tokens = Counter(_tokens(haystack))
         score = 0.0
+        doc_len = max(sum(doc_tokens.values()), 1)
+        avg_len = 55.0
         for token, q_count in query_tokens.items():
-            if token in doc_tokens:
-                # Rare, specific tokens matter more than common legal words.
-                score += min(q_count, 2) * (1.0 + min(doc_tokens[token], 3) * 0.15)
+            tf = doc_tokens.get(token, 0)
+            if tf:
+                df = sum(1 for other in EVIDENCE if token in _tokens(f"{other.act} {other.title} {other.proposition} {' '.join(other.keywords)}"))
+                idf = math.log(1 + (len(EVIDENCE) - df + 0.5) / (df + 0.5))
+                bm25 = idf * (tf * 2.2) / (tf + 1.2 * (0.25 + 0.75 * doc_len / avg_len))
+                score += min(q_count, 2) * bm25
         for keyword in item.keywords:
             if keyword.lower() in normalised:
                 score += 5.0
@@ -185,15 +192,15 @@ def retrieve(query: str, limit: int = 4) -> list[Evidence]:
                 score += 8.0
             elif item.act.lower() in normalised:
                 score -= 3.0
-        if score >= 5.0:
+        if score >= 3.5:
             scored.append((score, item))
 
     scored.sort(key=lambda pair: pair[0], reverse=True)
     return [item for _, item in scored[:limit]]
 
 
-def evidence_context(query: str) -> str:
-    hits = retrieve(query)
+def evidence_context(query: str, hits: list[Evidence] | None = None) -> str:
+    hits = retrieve(query) if hits is None else hits
     if not hits:
         return (
             "VERIFIED EVIDENCE: none retrieved for this question from KYROAI's official-source evidence pack. "
@@ -212,3 +219,50 @@ def evidence_context(query: str) -> str:
             f"Official source: {item.source_url}. {item.status}."
         )
     return "\n".join(lines)
+
+
+SYNONYMS = {
+    "hack": "unauthorised access computer offence",
+    "hacked": "unauthorised access computer offence",
+    "scam": "cheating deception fraud",
+    "fraud": "cheating deception dishonestly",
+    "refund": "consumer complaint relief compensation",
+    "seller": "consumer opposite party product",
+    "privacy": "personal data consent data principal",
+    "arrested": "arrest bail custody magistrate",
+    "threat": "criminal intimidation threatening",
+    "stolen": "theft stolen property",
+    "screenshot": "electronic digital record evidence",
+}
+
+
+def guard_answer(answer: str, hits: list[Evidence]) -> str:
+    """Remove invalid evidence citations and flag unsupported section claims."""
+    valid = {f"S{i}" for i in range(1, len(hits) + 1)}
+    cleaned = re.sub(
+        r"\[(S\d+)\]",
+        lambda m: m.group(0) if m.group(1) in valid else "",
+        answer,
+    ).strip()
+    supported_sections = set()
+    for item in hits:
+        supported_sections.update(
+            part.strip().lower() for part in re.split(r"[-,]", item.section)
+        )
+        # Ranges such as 11-14 support each section in the range.
+        range_match = re.fullmatch(r"(\d+)-(\d+)", item.section.strip())
+        if range_match:
+            start, end = map(int, range_match.groups())
+            supported_sections.update(str(n) for n in range(start, end + 1))
+    mentioned = {
+        m.group(1).lower()
+        for m in re.finditer(r"\bsection\s+(\d+[a-z]?)\b", cleaned, flags=re.I)
+    }
+    unsupported = sorted(mentioned - supported_sections)
+    if unsupported:
+        cleaned += (
+            "\n\nVerification note: section "
+            + ", ".join(unsupported)
+            + " was not in KYROAI's retrieved official evidence for this answer, so verify it from the official Act text before relying on it."
+        )
+    return cleaned

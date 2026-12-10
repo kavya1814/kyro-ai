@@ -24,3 +24,17 @@ def test_no_evidence_context_forces_abstention():
     context = evidence_context("What is the exact stamp duty for a gift deed in Maharashtra?")
     assert "none retrieved" in context
     assert "Do not present a specific section" in context
+
+
+def test_guard_removes_invalid_citation_and_flags_section():
+    from services.legal_evidence import guard_answer, retrieve
+
+    hits = retrieve("Explain Section 66 of the IT Act")
+    guarded = guard_answer("Section 66 applies [S1]. Section 999 also applies [S9].", hits)
+    assert "[S9]" not in guarded
+    assert "Verification note: section 999" in guarded
+
+
+def test_synonym_retrieval_for_hacked_account():
+    found = [item.id for item in retrieve("My account was hacked and data was copied")]
+    assert "IT-66" in found or "IT-43" in found

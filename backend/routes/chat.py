@@ -11,7 +11,7 @@ from schemas import ChatRequest, ChatResponse
 from services.conversation_service import Conversation, Message
 from services.groq_service import GroqError
 from services.drafting_service import drafting_context
-from services.legal_evidence import evidence_context
+from services.legal_evidence import evidence_context, guard_answer, retrieve
 from utils.errors import ApiError
 from utils.security import require_session_id
 
@@ -31,11 +31,12 @@ def _prepare(request: Request, payload: ChatRequest, session_id: str):
     return conv, model
 
 
-def _build_messages(request: Request, conv: Conversation, payload: ChatRequest) -> list[dict]:
+def _build_messages(request: Request, conv: Conversation, payload: ChatRequest):
     store = request.app.state.store
+    hits = retrieve(payload.message)
     messages = [
         {"role": "system", "content": build_system_prompt(payload.mode.value)},
-        {"role": "system", "content": evidence_context(payload.message)},
+        {"role": "system", "content": evidence_context(payload.message, hits)},
     ]
     draft_guidance = drafting_context(payload.message, payload.mode.value)
     if draft_guidance:
@@ -55,7 +56,7 @@ def _build_messages(request: Request, conv: Conversation, payload: ChatRequest) 
         )
     messages.extend(store.build_context(conv))
     messages.append({"role": "user", "content": payload.message})
-    return messages
+    return messages, hits
 
 
 def _persist(request: Request, conv: Conversation, payload: ChatRequest, answer: str, model: str) -> Message:
@@ -69,9 +70,9 @@ def _persist(request: Request, conv: Conversation, payload: ChatRequest, answer:
 @router.post("/chat", response_model=ChatResponse)
 async def chat(payload: ChatRequest, request: Request, session_id: str = Depends(require_session_id)):
     conv, model = _prepare(request, payload, session_id)
-    messages = _build_messages(request, conv, payload)
+    messages, hits = _build_messages(request, conv, payload)
     try:
-        answer = await request.app.state.groq.complete(messages, model)
+        answer = guard_answer(await request.app.state.groq.complete(messages, model), hits)
     except GroqError as exc:
         # No fabricated fallback: the frontend preserves the user's message.
         raise ApiError(exc.status_code, exc.code, exc.message, exc.retry_after) from exc
@@ -82,7 +83,7 @@ async def chat(payload: ChatRequest, request: Request, session_id: str = Depends
 @router.post("/chat/stream")
 async def chat_stream(payload: ChatRequest, request: Request, session_id: str = Depends(require_session_id)):
     conv, model = _prepare(request, payload, session_id)
-    messages = _build_messages(request, conv, payload)
+    messages, hits = _build_messages(request, conv, payload)
     groq = request.app.state.groq
 
     async def events():
@@ -98,7 +99,10 @@ async def chat_stream(payload: ChatRequest, request: Request, session_id: str = 
                 {"code": exc.code, "message": exc.message, "retry_after_seconds": exc.retry_after},
             )
             return
-        answer = "".join(parts).strip()
+        raw_answer = "".join(parts).strip()
+        answer = guard_answer(raw_answer, hits)
+        if answer != raw_answer:
+            yield _sse("delta", {"text": answer[len(raw_answer):] if answer.startswith(raw_answer) else "\n\n" + answer})
         if not answer:
             yield _sse("error", {"code": "empty_response", "message": "The AI service returned an empty response. Please retry."})
             return
