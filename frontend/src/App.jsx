@@ -268,7 +268,7 @@ export default function App() {
 
       <aside className={`sidebar ${sidebarOpen ? "open" : ""}`} aria-label="KYROAI navigation">
         <div className="brand">
-          <img className="brand-logo" src="/logo.svg" alt="" aria-hidden="true" />
+          <img className="brand-logo" src="/logo.svg?v=black-white-2" alt="" aria-hidden="true" />
           <div><div className="brand-name">KYROAI</div><div className="brand-byline">by Kavya Chalichemala</div></div>
         </div>
 
@@ -320,7 +320,7 @@ export default function App() {
         <div className="chat-scroll" ref={scrollRef}>
           {showWelcome ? (
             <section className="welcome" aria-label="Welcome">
-              <img className="welcome-logo" src="/logo.svg" alt="KYROAI logo by Kavya Chalichemala" />
+              <img className="welcome-logo" src="/logo.svg?v=black-white-2" alt="KYROAI logo by Kavya Chalichemala" />
               <h1>What legal help do you need?</h1>
               <p className="welcome-subtitle">Ask in your own words. KYROAI will keep it clear and step by step.</p>
               <div className="trust-row" aria-label="KYROAI strengths">
@@ -474,7 +474,7 @@ export default function App() {
             </button>
             {panel === "settings" ? (
               <>
-                <div className="panel-hero"><img src="/logo.svg" alt="" /><div><h2>Settings</h2><p>Make KYROAI feel personal, calm and yours.</p></div></div>
+                <div className="panel-hero"><img src="/logo.svg?v=black-white-2" alt="" /><div><h2>Settings</h2><p>Make KYROAI feel personal, calm and yours.</p></div></div>
                 <label htmlFor="model-select">AI model (via Groq)</label>
                 <select id="model-select" value={model} onChange={(event) => setModel(event.target.value)}>
                   <option value="primary">GPT-OSS 120B — primary (openai/gpt-oss-120b)</option>
@@ -523,7 +523,7 @@ export default function App() {
               </>
             ) : (
               <>
-                <div className="panel-hero about-hero"><img src="/logo.svg" alt="KYROAI logo" /><div><h2>KYROAI</h2><p>Beyond Conversations. Towards Legal Intelligence.</p></div></div>
+                <div className="panel-hero about-hero"><img src="/logo.svg?v=black-white-2" alt="KYROAI logo" /><div><h2>KYROAI</h2><p>Beyond Conversations. Towards Legal Intelligence.</p></div></div>
                 <p>
                   <strong>KYROAI</strong> is an Indian Legal Intelligence platform for citizens,
                   students, researchers, lawyers, startups, and organizations.
