@@ -13,6 +13,7 @@ from schemas import DocumentUploadResponse, Mode
 from services.conversation_service import DocumentContext, Message
 from services.document_service import DocumentError, extract_text
 from services.groq_service import GroqError
+from services.legal_evidence import evidence_context
 from utils.errors import ApiError
 from utils.security import require_session_id
 
@@ -73,6 +74,7 @@ async def upload_document(
     )
     messages = [
         {"role": "system", "content": build_system_prompt(mode.value)},
+        {"role": "system", "content": evidence_context(user_text)},
         {
             "role": "system",
             "content": (

@@ -1,9 +1,9 @@
 """Legal-intelligence architecture seams.
 
-IMPORTANT HONESTY NOTE: InLegalBERT, JuriMind, RAG, ChromaDB, BM25/hybrid
-search, and a deterministic compliance engine are PLANNED components. They
-are NOT active in this deployment, and nothing in the UI or responses may
-claim otherwise. This module defines the interfaces they will plug into:
+IMPORTANT HONESTY NOTE: A narrow official-source evidence pack with lexical
+retrieval is active in services/legal_evidence.py. InLegalBERT, JuriMind,
+ChromaDB semantic search, and a deterministic compliance engine remain
+PLANNED components and must not be claimed as active. This module defines the interfaces they will plug into:
 
     user question
       -> intent understanding        (future: InLegalBERT classifier)
@@ -57,8 +57,7 @@ class ComplianceEngine(Protocol):
         ...
 
 
-# No retriever/compliance engine is wired in yet. Routes check this and the
-# system prompt tells the model it has no live retrieval, so responses never
-# pretend to be source-verified.
+# The active evidence-pack retriever lives in legal_evidence.py. No semantic
+# retriever or compliance engine is wired in yet.
 active_retriever: LegalRetriever | None = None
 active_compliance_engine: ComplianceEngine | None = None

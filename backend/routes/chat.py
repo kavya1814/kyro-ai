@@ -10,6 +10,7 @@ from prompts.kyroai_system_prompt import build_system_prompt
 from schemas import ChatRequest, ChatResponse
 from services.conversation_service import Conversation, Message
 from services.groq_service import GroqError
+from services.legal_evidence import evidence_context
 from utils.errors import ApiError
 from utils.security import require_session_id
 
@@ -31,7 +32,10 @@ def _prepare(request: Request, payload: ChatRequest, session_id: str):
 
 def _build_messages(request: Request, conv: Conversation, payload: ChatRequest) -> list[dict]:
     store = request.app.state.store
-    messages = [{"role": "system", "content": build_system_prompt(payload.mode.value)}]
+    messages = [
+        {"role": "system", "content": build_system_prompt(payload.mode.value)},
+        {"role": "system", "content": evidence_context(payload.message)},
+    ]
     # Document context enables follow-up questions about uploaded documents.
     for doc in conv.documents[-2:]:
         note = " (truncated for length)" if doc.truncated else ""

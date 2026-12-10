@@ -251,3 +251,19 @@ Frontend build check: `cd frontend && npm ci && npm run build`.
 *Understand the person. Analyse the problem. Verify the law. Explain the solution.*
 
 **KYROAI — Beyond Conversations. Towards Legal Intelligence.**
+
+
+## Verified accuracy layer
+
+KYROAI includes a narrow official-source evidence pack for priority Indian Acts
+(IT Act, DPDP Act, Consumer Protection Act, BNS, BNSS, and BSA) in
+`backend/services/legal_evidence.py`. Relevant propositions are retrieved
+lexically and supplied to Groq with official India Code/MeitY source URLs and
+`[S#]` citation IDs. If no evidence is retrieved, the model is instructed not
+to present specific sections, penalties, deadlines, thresholds, citations, or
+commencement status as verified fact.
+
+This is not a complete legal database and does not make answers 100% accurate.
+Expand the evidence pack only from primary official sources, record the check
+date, and add cases to `backend/tests/accuracy_cases.json` before relying on
+new coverage.
