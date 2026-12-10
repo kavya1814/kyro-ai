@@ -267,3 +267,9 @@ This is not a complete legal database and does not make answers 100% accurate.
 Expand the evidence pack only from primary official sources, record the check
 date, and add cases to `backend/tests/accuracy_cases.json` before relying on
 new coverage.
+
+## Recent search, HF legal models, and cross-chat memory
+
+- Recent/research questions can retrieve official Indian government/court web results and cite them as `[W#]`; verified statutory evidence remains authoritative.
+- Optional Hugging Face adapters support InLegalBERT reranking and a JuriMind second opinion in research/statutory modes. They are disabled unless `HF_TOKEN` is set and `ENABLE_HF_MODELS=true`, because HF inference allowances can change and KYROAI must remain zero-cost.
+- Cross-chat memory is browser-local, user-controlled in Settings, and persists across chats/reloads on the same device. It is not account-synced across devices.

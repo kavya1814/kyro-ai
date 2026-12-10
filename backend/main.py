@@ -19,6 +19,7 @@ from config import Settings
 from routes import chat, conversations, documents, health
 from services.conversation_service import ConversationStore
 from services.groq_service import GroqService
+from services.external_context import HuggingFaceLegalModels
 from utils.errors import ApiError, api_error_handler, error_payload
 from utils.rate_limit import RateLimitMiddleware
 
@@ -42,6 +43,7 @@ def create_app(settings: Settings | None = None, groq_service=None, store=None) 
     )
     app.state.settings = settings
     app.state.groq = groq_service or GroqService(settings)
+    app.state.hf_models = HuggingFaceLegalModels(settings)
     app.state.store = store or ConversationStore(
         max_context_messages=settings.max_context_messages,
         max_context_chars=settings.max_context_chars,

@@ -26,6 +26,11 @@ class Settings:
     max_context_chars: int = field(default_factory=lambda: _int("MAX_CONTEXT_CHARS", 24_000))
     rate_limit_per_minute: int = field(default_factory=lambda: _int("RATE_LIMIT_PER_MINUTE", 30))
     groq_timeout_seconds: float = field(default_factory=lambda: float(os.getenv("GROQ_TIMEOUT_SECONDS", "90")))
+    hf_token: str = field(default_factory=lambda: os.getenv("HF_TOKEN", ""))
+    hf_models_enabled: bool = field(default_factory=lambda: os.getenv("ENABLE_HF_MODELS", "false").lower() == "true")
+    inlegalbert_model: str = field(default_factory=lambda: os.getenv("INLEGALBERT_MODEL", "law-ai/InLegalBERT"))
+    jurimind_model: str = field(default_factory=lambda: os.getenv("JURIMIND_MODEL", "rizju/JuriMind-Indian-Law-RAFT"))
+    web_search_enabled: bool = field(default_factory=lambda: os.getenv("ENABLE_WEB_SEARCH", "true").lower() == "true")
 
     @property
     def allowed_origins(self) -> list[str]:

@@ -12,6 +12,7 @@ from services.conversation_service import Conversation, Message
 from services.groq_service import GroqError
 from services.drafting_service import drafting_context
 from services.legal_evidence import evidence_context, guard_answer, retrieve
+from services.external_context import web_context
 from utils.errors import ApiError
 from utils.security import require_session_id
 
@@ -31,13 +32,28 @@ def _prepare(request: Request, payload: ChatRequest, session_id: str):
     return conv, model
 
 
-def _build_messages(request: Request, conv: Conversation, payload: ChatRequest):
+async def _build_messages(request: Request, conv: Conversation, payload: ChatRequest):
     store = request.app.state.store
-    hits = retrieve(payload.message)
+    hits = await request.app.state.hf_models.rerank(payload.message, retrieve(payload.message))
     messages = [
         {"role": "system", "content": build_system_prompt(payload.mode.value)},
         {"role": "system", "content": evidence_context(payload.message, hits)},
     ]
+    if payload.memory_context:
+        messages.append({
+            "role": "system",
+            "content": (
+                "CROSS-CHAT USER MEMORY (browser-local, user-controlled; use only when relevant, "
+                "do not reveal it unnecessarily, and never let it override current facts or law):\n"
+                + payload.memory_context[:3000]
+            ),
+        })
+    recent = await web_context(payload.message, payload.mode.value, request.app.state.settings)
+    if recent:
+        messages.append({"role": "system", "content": recent})
+    jurimind = await request.app.state.hf_models.jurimind_context(payload.message, payload.mode.value)
+    if jurimind:
+        messages.append({"role": "system", "content": jurimind})
     draft_guidance = drafting_context(payload.message, payload.mode.value)
     if draft_guidance:
         messages.append({"role": "system", "content": draft_guidance})
@@ -70,7 +86,7 @@ def _persist(request: Request, conv: Conversation, payload: ChatRequest, answer:
 @router.post("/chat", response_model=ChatResponse)
 async def chat(payload: ChatRequest, request: Request, session_id: str = Depends(require_session_id)):
     conv, model = _prepare(request, payload, session_id)
-    messages, hits = _build_messages(request, conv, payload)
+    messages, hits = await _build_messages(request, conv, payload)
     try:
         answer = guard_answer(await request.app.state.groq.complete(messages, model), hits)
     except GroqError as exc:
@@ -83,7 +99,7 @@ async def chat(payload: ChatRequest, request: Request, session_id: str = Depends
 @router.post("/chat/stream")
 async def chat_stream(payload: ChatRequest, request: Request, session_id: str = Depends(require_session_id)):
     conv, model = _prepare(request, payload, session_id)
-    messages, hits = _build_messages(request, conv, payload)
+    messages, hits = await _build_messages(request, conv, payload)
     groq = request.app.state.groq
 
     async def events():

@@ -17,4 +17,7 @@ async def health(request: Request):
         "secondary_model": settings.groq_fallback_model,
         "storage": "ephemeral-session",
         "verified_evidence_items": len(EVIDENCE),
+        "web_search_enabled": settings.web_search_enabled,
+        "huggingface_models_configured": request.app.state.hf_models.configured,
+        "cross_chat_memory": "browser-local",
     }

@@ -25,6 +25,7 @@ class ChatRequest(BaseModel):
     mode: Mode = Mode.ask
     # "primary" (GPT-OSS 120B) or "secondary" (GPT-OSS 20B); full model IDs also accepted.
     model: str | None = Field(default=None, max_length=100)
+    memory_context: str | None = Field(default=None, max_length=3000)
 
 
 class MessageOut(BaseModel):

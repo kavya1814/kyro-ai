@@ -8,6 +8,7 @@ import {
   streamChat,
   uploadDocument,
 } from "./services/api.js";
+import { clearMemory, loadMemory, memoryContext, rememberFromMessage, saveMemory } from "./services/memory.js";
 
 const SERVICES = [
   { mode: "ask", label: "Ask a legal question" },
@@ -53,6 +54,7 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [panel, setPanel] = useState(null); // "settings" | "about" | null
   const [copiedId, setCopiedId] = useState(null);
+  const [memory, setMemory] = useState(loadMemory);
   const fileInputRef = useRef(null);
   const textareaRef = useRef(null);
   const scrollRef = useRef(null);
@@ -170,6 +172,7 @@ export default function App() {
       created_at: new Date().toISOString(),
     };
     setMessages((prev) => [...prev, userMessage]);
+    if (text) setMemory(rememberFromMessage(text));
     setInput("");
 
     try {
@@ -190,7 +193,7 @@ export default function App() {
       } else {
         setStreamingText("");
         const result = await streamChat(
-          { message: text, conversationId: activeId, mode, model },
+          { message: text, conversationId: activeId, mode, model, memoryContext: memoryContext() },
           {
             onMeta: (meta) => setActiveId(meta.conversation_id),
             onDelta: (delta) => setStreamingText((prev) => prev + delta),
@@ -441,6 +444,37 @@ KYROAI can make mistakes. Verify important legal information and consult a quali
                   The secondary model is a lighter alternative; rate limits may be shared across
                   models, so switching does not guarantee bypassing a usage limit.
                 </p>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={memory.enabled}
+                    onChange={(event) => {
+                      const next = { ...memory, enabled: event.target.checked };
+                      setMemory(next);
+                      saveMemory(next);
+                    }}
+                  />{" "}
+                  Cross-chat memory on this device
+                </label>
+                <label htmlFor="memory-profile">About you / preferences</label>
+                <textarea
+                  id="memory-profile"
+                  value={memory.profile}
+                  maxLength={1000}
+                  placeholder="Example: I am a law student in Maharashtra. Prefer simple Hindi-English answers."
+                  onChange={(event) => {
+                    const next = { ...memory, profile: event.target.value };
+                    setMemory(next);
+                    saveMemory(next);
+                  }}
+                />
+                <p className="muted small">
+                  Memory is stored in this browser and used across KYROAI chats on this device.
+                  It is not synced to other devices. Do not save Aadhaar, passwords, OTPs, or bank details.
+                </p>
+                <button className="footer-link" onClick={() => setMemory(clearMemory())}>
+                  Clear cross-chat memory
+                </button>
                 <p className="muted small">
                   Conversations are stored only in server memory for your anonymous session and are
                   lost on restart. Uploaded documents are processed in memory and never written to
