@@ -11,6 +11,7 @@ from schemas import ChatRequest, ChatResponse
 from services.conversation_service import Conversation, Message
 from services.groq_service import GroqError
 from services.drafting_service import drafting_context
+from services.empathy_service import sensitive_context
 from services.legal_evidence import evidence_context, guard_answer, retrieve
 from services.external_context import web_context
 from utils.errors import ApiError
@@ -54,6 +55,9 @@ async def _build_messages(request: Request, conv: Conversation, payload: ChatReq
     jurimind = await request.app.state.hf_models.jurimind_context(payload.message, payload.mode.value)
     if jurimind:
         messages.append({"role": "system", "content": jurimind})
+    empathy_guidance = sensitive_context(payload.message)
+    if empathy_guidance:
+        messages.append({"role": "system", "content": empathy_guidance})
     draft_guidance = drafting_context(payload.message, payload.mode.value)
     if draft_guidance:
         messages.append({"role": "system", "content": draft_guidance})
