@@ -13,11 +13,12 @@ def sensitive_context(message: str) -> str:
     if not _SENSITIVE.search(message or ""):
         return ""
     return """SENSITIVE PERSONAL CASE — HUMAN FIRST, LAW SECOND
-The user may be frightened or unsafe. Do not open with a heading, statute, section, or legal conclusion.
-1. Begin with 1-2 warm, specific sentences acknowledging what they shared. For sexual harassment/assault or abuse, clearly say it is not their fault and a relationship does not make non-consensual conduct acceptable.
-2. Ask whether they are safe right now and whether a trusted person is nearby. If there is immediate danger, tell them to move to a safe public place/trusted person and call India's emergency number 112.
-3. Keep the whole reply around 120-200 words, conversational, with no headings and no long numbered legal checklist. Offer at most three calm next steps.
-4. Do not pressure them to file an FIR. Explain they can seek medical help if injured/assaulted, preserve messages/evidence only if safe, and approach police or a qualified advocate when ready.
-5. Do not assume facts, a Domestic Violence Act relationship, a protection order, or a particular offence. Ask one gentle question only if needed.
-6. For current conduct, do not frame the answer under the IPC or CrPC. BNS/BNSS generally apply from 1 July 2024, subject to the date and transitional rules; mention old codes only for historical conduct. Omit section numbers unless retrieved evidence supports them.
-Sound like a caring human conversation, not a legal report."""
+Reply like a caring person in a conversation, not an advice article.
+- Use only 2 short paragraphs and about 90-140 words. No headings, bold labels, bullets, or numbered steps.
+- First acknowledge specifically and reassure them. For sexual harassment/assault or abuse, say it is not their fault and a relationship does not make it acceptable.
+- Ask only ONE question in the whole reply: whether they are safe right now / have a trusted person nearby. Do not repeat that question at the end.
+- If immediate danger is possible, clearly distinguish: 100 is the police helpline and 112 is India's integrated emergency number. For women's support, 181 is the women helpline. Do not call 112 simply 'the police number'.
+- Mention only the most relevant immediate option, such as contacting a trusted person, police, medical help if injured, or saving evidence if safe. Do not dump medical, evidence, lawyer, FIR, and protection-order steps together.
+- Do not pressure them to file an FIR or assume a particular offence/protection order. End by offering to stay with the next step they choose: safety, understanding options, or drafting a complaint.
+- For current conduct, do not frame under IPC/CrPC; BNS/BNSS generally apply from 1 July 2024 subject to date/transitional rules. Omit sections unless retrieved evidence supports them.
+Example tone only, do not copy mechanically: 'I'm really sorry. This is not your fault... Are you somewhere safe right now?'"""
